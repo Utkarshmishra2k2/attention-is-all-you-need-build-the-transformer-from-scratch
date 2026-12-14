@@ -215,8 +215,30 @@ def apply_attention_weights_to_values(attention_weights, value):
     # TODO: combine attention weights (..., Lq, Lk) with value (..., Lk, d_v)
     return torch.matmul(attention_weights, value)
 
-# Step 22 - scaled_dot_product_attention (not yet solved)
-# TODO: implement
+# Step 22 - scaled_dot_product_attention
+import torch
+
+def scaled_dot_product_attention(query, key, value, mask=None):
+    """Run scaled dot-product attention; return (context, attention_weights)."""
+    # TODO: chain raw scores, scale by sqrt(d_k), optionally mask, softmax, then mix values
+    # Step 1: Compute raw attention scores
+    scores = compute_raw_attention_scores(query, key)
+
+    # Step 2: Scale by sqrt(d_k)
+    d_k = query.shape[-1]
+    scores = scale_attention_scores(scores, d_k)
+
+    # Step 3: Apply mask if provided
+    if mask is not None:
+        scores = mask_attention_scores_with_neg_inf(scores, mask)
+
+    # Step 4: Apply softmax
+    attention_weights = softmax_attention_weights(scores)
+
+    # Step 5: Compute context vectors
+    context = apply_attention_weights_to_values(attention_weights, value)
+
+    return context, attention_weights
 
 # Step 23 - split_last_dim_into_heads (not yet solved)
 # TODO: implement
