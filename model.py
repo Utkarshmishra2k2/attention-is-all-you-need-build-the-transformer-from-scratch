@@ -334,8 +334,13 @@ def assemble_multi_head_attention_forward(query, key, value, w_q, w_k, w_v, w_o,
     # Step 5: Return only output tensor
     return output
 
-# Step 32 - apply_ffn_first_linear_and_relu (not yet solved)
-# TODO: implement
+# Step 32 - apply_ffn_first_linear_and_relu
+import torch
+import torch.nn.functional as F
+
+def apply_ffn_first_linear_and_relu(x, w1, b1):
+    # TODO: project x by w1, add b1, then apply a ReLU activation.
+    return F.relu(torch.matmul(x, w1) + b1)
 
 # Step 33 - apply_ffn_second_linear (not yet solved)
 # TODO: implement
