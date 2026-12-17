@@ -701,8 +701,41 @@ def run_transformer_forward(src_ids, tgt_ids, model_params, num_heads, pad_id):
 
     return log_probs
 
-# Step 52 - init_encoder_layer_parameters (not yet solved)
-# TODO: implement
+# Step 52 - init_encoder_layer_parameters
+import torch
+import math
+
+def init_encoder_layer_parameters(d_model, num_heads, d_ff):
+    """Return a dict of leaf tensors with requires_grad=True for one encoder layer."""
+    # TODO: allocate w_q, w_k, w_v, w_o, w1, b1, w2, b2, attn_gamma, attn_beta, ffn_gamma, ffn_beta.
+    # Initialize weight matrices using Xavier-style scaling
+    def init_weight(in_dim, out_dim):
+        std = math.sqrt(2.0 / (in_dim + out_dim))
+        return (torch.randn(in_dim, out_dim, dtype=torch.float32) * std).requires_grad_()
+
+    params = {
+        # Step 1: Self-attention projection matrices
+        "w_q": init_weight(d_model, d_model),
+        "w_k": init_weight(d_model, d_model),
+        "w_v": init_weight(d_model, d_model),
+        "w_o": init_weight(d_model, d_model),
+
+        # Step 2: Feed-forward network parameters
+        "w1": init_weight(d_model, d_ff),
+        "b1": torch.zeros(d_ff, dtype=torch.float32, requires_grad=True),
+        "w2": init_weight(d_ff, d_model),
+        "b2": torch.zeros(d_model, dtype=torch.float32, requires_grad=True),
+
+        # Step 3: Attention LayerNorm parameters
+        "attn_gamma": torch.ones(d_model, dtype=torch.float32, requires_grad=True),
+        "attn_beta": torch.zeros(d_model, dtype=torch.float32, requires_grad=True),
+
+        # Step 4: Feed-forward LayerNorm parameters
+        "ffn_gamma": torch.ones(d_model, dtype=torch.float32, requires_grad=True),
+        "ffn_beta": torch.zeros(d_model, dtype=torch.float32, requires_grad=True)
+    }
+
+    return params
 
 # Step 53 - init_decoder_layer_parameters (not yet solved)
 # TODO: implement
