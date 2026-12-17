@@ -737,8 +737,50 @@ def init_encoder_layer_parameters(d_model, num_heads, d_ff):
 
     return params
 
-# Step 53 - init_decoder_layer_parameters (not yet solved)
-# TODO: implement
+# Step 53 - init_decoder_layer_parameters
+import torch
+
+def init_decoder_layer_parameters(d_model, num_heads, d_ff):
+    # TODO: return a dict of requires_grad tensors for one decoder layer
+
+    # Initialize weights using Xavier-style initialization
+    def init_weight(in_dim, out_dim):
+        std = math.sqrt(2.0 / (in_dim + out_dim))
+        return (torch.randn(in_dim, out_dim, dtype=torch.float32) * std).requires_grad_()
+
+    params = {
+        # Step 1: Masked Self-Attention Weights
+        "w_q_self": init_weight(d_model, d_model),
+        "w_k_self": init_weight(d_model, d_model),
+        "w_v_self": init_weight(d_model, d_model),
+        "w_o_self": init_weight(d_model, d_model),
+
+        # Step 2: Cross-Attention Weights
+        "w_q_cross": init_weight(d_model, d_model),
+        "w_k_cross": init_weight(d_model, d_model),
+        "w_v_cross": init_weight(d_model, d_model),
+        "w_o_cross": init_weight(d_model, d_model),
+
+        # Step 3: Feed-Forward Network Weights and Biases
+        "w1": init_weight(d_model, d_ff),
+        "b1": torch.zeros(d_ff, dtype=torch.float32, requires_grad=True),
+        "w2": init_weight(d_ff, d_model),
+        "b2": torch.zeros(d_model, dtype=torch.float32, requires_grad=True),
+
+        # Step 4: Masked Self-Attention LayerNorm
+        "self_gamma": torch.ones(d_model, dtype=torch.float32, requires_grad=True),
+        "self_beta": torch.zeros(d_model, dtype=torch.float32, requires_grad=True),
+
+        # Step 5: Cross-Attention LayerNorm
+        "cross_gamma": torch.ones(d_model, dtype=torch.float32, requires_grad=True),
+        "cross_beta": torch.zeros(d_model, dtype=torch.float32, requires_grad=True),
+
+        # Step 6: Feed-Forward LayerNorm
+        "ffn_gamma": torch.ones(d_model, dtype=torch.float32, requires_grad=True),
+        "ffn_beta": torch.zeros(d_model, dtype=torch.float32, requires_grad=True)
+    }
+
+    return params
 
 # Step 54 - init_embedding_and_projection_parameters (not yet solved)
 # TODO: implement
