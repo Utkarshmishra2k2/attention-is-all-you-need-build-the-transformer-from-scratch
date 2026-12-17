@@ -1104,8 +1104,80 @@ def zero_all_parameter_gradients(parameter_list):
     for param in parameter_list:
         param.grad = None
 
-# Step 71 - compute_batch_training_loss (not yet solved)
-# TODO: implement
+# Step 71 - compute_batch_training_loss
+def compute_batch_training_loss(src_batch, tgt_batch, model_params, config):
+    """One teacher-forced forward pass -> label-smoothed KL loss averaged over non-pad tokens.
+
+    model_params (read only; the same dict run_transformer_forward takes):
+      src_embedding, tgt_embedding, output_projection, encoder_layers, decoder_layers
+    config keys:
+      pad_id, start_id, vocab_size, smoothing, num_heads
+    """
+    # TODO: shift targets right, run the forward pass, build smoothed targets, and average the KL loss over non-pad tokens.
+    # Step 1: Read configuration
+    pad_id = config["pad_id"]
+    start_id = config["start_id"]
+    vocab_size = config["vocab_size"]
+    smoothing = config["smoothing"]
+    num_heads = config["num_heads"]
+
+    # Step 2: Shift target tokens right for teacher forcing
+    decoder_input = shift_targets_right_with_start_token(
+        tgt_batch, start_id
+    )
+
+    # Step 3: Run Transformer forward pass
+    log_probabilities = run_transformer_forward(
+        src_batch,
+        decoder_input,
+        model_params,
+        num_heads,
+        pad_id
+    )
+
+    # Step 4: Build uniform smoothing distribution
+    smoothed_distribution = build_uniform_smoothing_distribution(
+        log_probabilities.shape,
+        vocab_size,
+        smoothing
+    )
+
+    # Match device and dtype
+    smoothed_distribution = smoothed_distribution.to(
+        device=log_probabilities.device,
+        dtype=log_probabilities.dtype
+    )
+
+    # Step 5: Set confidence on gold tokens
+    confidence = 1.0 - smoothing
+
+    smoothed_distribution = set_confidence_on_gold_tokens(
+        smoothed_distribution,
+        tgt_batch,
+        confidence
+    )
+
+    # Step 6: Zero padding column and padding rows
+    smoothed_distribution = zero_pad_column_and_pad_token_rows(
+        smoothed_distribution,
+        tgt_batch,
+        pad_id
+    )
+
+    # Step 7: Compute total label-smoothed KL loss
+    total_loss = compute_label_smoothed_kl_loss(
+        log_probabilities,
+        smoothed_distribution
+    )
+
+    # Step 8: Average loss over non-padding tokens
+    average_loss = average_loss_over_non_pad_tokens(
+        total_loss,
+        tgt_batch,
+        pad_id
+    )
+
+    return average_loss
 
 # Step 72 - run_training_step_with_backprop (not yet solved)
 # TODO: implement
