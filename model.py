@@ -622,8 +622,84 @@ def apply_log_softmax_over_vocab(logits):
     # TODO: Convert decoder logits (B, T, V) into log probabilities over the vocabulary axis.
     return F.log_softmax(logits, dim=-1)
 
-# Step 51 - run_transformer_forward (not yet solved)
-# TODO: implement
+# Step 51 - run_transformer_forward
+import torch
+import torch.nn.functional as F
+
+def run_transformer_forward(src_ids, tgt_ids, model_params, num_heads, pad_id):
+    # model_params keys: src_embedding, tgt_embedding, encoder_layers, decoder_layers, output_projection
+    # TODO: embed src with src_embedding and tgt with tgt_embedding, add PE, build masks,
+    #       run encoder/decoder, project to log probs.
+    # Step 1: Get embedding weights
+    src_embedding = model_params["src_embedding"]
+    tgt_embedding = model_params["tgt_embedding"]
+
+    # Step 2: Get model dimension
+    d_model = src_embedding.shape[1]
+
+    # Step 3: Embed source and target tokens
+    src = F.embedding(src_ids, src_embedding)
+    tgt = F.embedding(tgt_ids, tgt_embedding)
+
+    # Step 4: Scale embeddings
+    src = scale_embeddings_by_sqrt_d_model(src, d_model)
+    tgt = scale_embeddings_by_sqrt_d_model(tgt, d_model)
+
+    # Step 5: Build sinusoidal positional encodings
+    src_len = src_ids.shape[1]
+    tgt_len = tgt_ids.shape[1]
+
+    src_pe = build_sinusoidal_positional_encoding(src_len, d_model)
+    tgt_pe = build_sinusoidal_positional_encoding(tgt_len, d_model)
+
+    # Match positional encoding device and dtype
+    src_pe = src_pe.to(device=src.device, dtype=src.dtype)
+    tgt_pe = tgt_pe.to(device=tgt.device, dtype=tgt.dtype)
+
+    # Step 6: Add positional encodings
+    src = add_positional_encoding_to_embeddings(src, src_pe)
+    tgt = add_positional_encoding_to_embeddings(tgt, tgt_pe)
+
+    # Step 7: Build source padding mask
+    src_mask = build_padding_mask(src_ids, pad_id)
+
+    # Step 8: Build target padding and causal masks
+    tgt_padding_mask = build_padding_mask(tgt_ids, pad_id)
+    tgt_causal_mask = build_causal_mask(tgt_len)
+
+    tgt_mask = combine_padding_and_causal_masks(
+        tgt_padding_mask,
+        tgt_causal_mask
+    )
+
+    # Step 9: Run Transformer encoder
+    encoder_output = stack_encoder_layers(
+        src,
+        model_params["encoder_layers"],
+        num_heads,
+        src_mask
+    )
+
+    # Step 10: Run Transformer decoder
+    decoder_output = stack_decoder_layers(
+        tgt,
+        encoder_output,
+        model_params["decoder_layers"],
+        num_heads,
+        src_mask,
+        tgt_mask
+    )
+
+    # Step 11: Project decoder output to vocabulary logits
+    logits = apply_final_output_projection(
+        decoder_output,
+        model_params["output_projection"]
+    )
+
+    # Step 12: Convert logits to log probabilities
+    log_probs = apply_log_softmax_over_vocab(logits)
+
+    return log_probs
 
 # Step 52 - init_encoder_layer_parameters (not yet solved)
 # TODO: implement
