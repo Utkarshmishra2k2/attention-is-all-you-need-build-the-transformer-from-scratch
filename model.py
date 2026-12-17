@@ -474,8 +474,37 @@ def decoder_layer_masked_self_attention_sublayer(y, w_q, w_k, w_v, w_o, gamma, b
 
     return output
 
-# Step 44 - decoder_layer_cross_attention_sublayer (not yet solved)
-# TODO: implement
+# Step 44 - decoder_layer_cross_attention_sublayer
+import torch
+
+def decoder_layer_cross_attention_sublayer(y, encoder_output, w_q, w_k, w_v, w_o, gamma, beta, num_heads, src_mask):
+    # TODO: run multi-head cross-attention (Q from y, K/V from encoder_output) and wrap with add-and-norm
+    # Step 1: Expand source mask if needed
+    if src_mask is not None and src_mask.dim() == 2:
+        src_mask = src_mask[:, None, None, :]
+
+    # Step 2: Apply multi-head cross-attention
+    attention_output = assemble_multi_head_attention_forward(
+        query=y,
+        key=encoder_output,
+        value=encoder_output,
+        w_q=w_q,
+        w_k=w_k,
+        w_v=w_v,
+        w_o=w_o,
+        num_heads=num_heads,
+        mask=src_mask
+    )
+
+    # Step 3: Apply residual connection and layer normalization
+    output = apply_residual_add_and_norm(
+        residual_input=y,
+        sublayer_output=attention_output,
+        gamma=gamma,
+        beta=beta
+    )
+
+    return output
 
 # Step 45 - decoder_layer_feed_forward_sublayer (not yet solved)
 # TODO: implement
