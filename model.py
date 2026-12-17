@@ -870,8 +870,16 @@ def compute_noam_learning_rate(step, d_model, warmup_steps):
 
     return float(lr)
 
-# Step 58 - build_uniform_smoothing_distribution (not yet solved)
-# TODO: implement
+# Step 58 - build_uniform_smoothing_distribution
+import torch
+
+def build_uniform_smoothing_distribution(shape, vocab_size, epsilon):
+    # TODO: return a float tensor of `shape` filled with epsilon / (vocab_size - 2).
+    # Calculate uniform smoothing value
+    smoothing_value = epsilon / (vocab_size - 2)
+
+    # Create tensor filled with smoothing value
+    return torch.full(shape, smoothing_value, dtype=torch.float32)
 
 # Step 59 - set_confidence_on_gold_tokens (not yet solved)
 # TODO: implement
