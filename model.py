@@ -1304,8 +1304,24 @@ def select_top_k_candidates(candidate_scores, k):
         "scores": scores
     }
 
-# Step 78 - append_tokens_to_beam_sequences (not yet solved)
-# TODO: implement
+# Step 78 - append_tokens_to_beam_sequences
+import torch
+
+def append_tokens_to_beam_sequences(beam_sequences, beam_indices, token_ids):
+    # TODO: gather parent beam rows and append the new token ids as the last column
+    # Step 1: Gather selected parent beam sequences
+    selected_beams = beam_sequences[beam_indices]
+
+    # Step 2: Convert token IDs into a column
+    new_tokens = token_ids.unsqueeze(1)
+
+    # Step 3: Append new tokens to selected beams
+    updated_sequences = torch.cat(
+        [selected_beams, new_tokens],
+        dim=1
+    )
+
+    return updated_sequences
 
 # Step 79 - mark_finished_beams (not yet solved)
 # TODO: implement
