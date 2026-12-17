@@ -506,8 +506,25 @@ def decoder_layer_cross_attention_sublayer(y, encoder_output, w_q, w_k, w_v, w_o
 
     return output
 
-# Step 45 - decoder_layer_feed_forward_sublayer (not yet solved)
-# TODO: implement
+# Step 45 - decoder_layer_feed_forward_sublayer
+import torch
+
+def decoder_layer_feed_forward_sublayer(y, w1, b1, w2, b2, gamma, beta):
+    # TODO: run the position-wise FFN on y and wrap it with residual add-and-norm
+    # Step 1: Apply position-wise feed-forward network
+    ffn_output = position_wise_feed_forward_network(
+        y, w1, b1, w2, b2
+    )
+
+    # Step 2: Apply residual connection and layer normalization
+    output = apply_residual_add_and_norm(
+        residual_input=y,
+        sublayer_output=ffn_output,
+        gamma=gamma,
+        beta=beta
+    )
+
+    return output
 
 # Step 46 - assemble_decoder_layer (not yet solved)
 # TODO: implement
