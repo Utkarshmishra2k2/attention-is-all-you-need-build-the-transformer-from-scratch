@@ -446,8 +446,33 @@ def stack_encoder_layers(x, encoder_layer_params_list, num_heads, src_mask):
     
     return x
 
-# Step 43 - decoder_layer_masked_self_attention_sublayer (not yet solved)
-# TODO: implement
+# Step 43 - decoder_layer_masked_self_attention_sublayer
+import torch
+
+def decoder_layer_masked_self_attention_sublayer(y, w_q, w_k, w_v, w_o, gamma, beta, num_heads, tgt_mask):
+    # TODO: run masked multi-head self-attention on y and wrap with residual add-and-norm.
+    # Step 1: Apply masked multi-head self-attention
+    attention_output = assemble_multi_head_attention_forward(
+        query=y,
+        key=y,
+        value=y,
+        w_q=w_q,
+        w_k=w_k,
+        w_v=w_v,
+        w_o=w_o,
+        num_heads=num_heads,
+        mask=tgt_mask
+    )
+
+    # Step 2: Apply residual connection and layer normalization
+    output = apply_residual_add_and_norm(
+        residual_input=y,
+        sublayer_output=attention_output,
+        gamma=gamma,
+        beta=beta
+    )
+
+    return output
 
 # Step 44 - decoder_layer_cross_attention_sublayer (not yet solved)
 # TODO: implement
