@@ -1330,6 +1330,33 @@ def mark_finished_beams(token_ids, finished_flags, end_token_id):
     # TODO: return updated boolean finished flags for each beam given the new token ids
     return finished_flags | (token_ids == end_token_id)
 
-# Step 80 - select_best_finished_beam (not yet solved)
-# TODO: implement
+# Step 80 - select_best_finished_beam
+def select_best_finished_beam(finished_sequences, finished_scores, alpha):
+    # TODO: return the finished beam with the highest length-penalized score
+    """Return the finished beam with the highest length-penalized score."""
+
+    best_score = float("-inf")
+    best_sequence = None
+
+    for sequence, score in zip(finished_sequences, finished_scores):
+        # Step 1: Get sequence length
+        sequence_length = len(sequence)
+
+        # Step 2: Compute length penalty
+        length_penalty = compute_length_penalty(
+            sequence_length, alpha
+        )
+
+        # Step 3: Normalize beam score
+        normalized_score = float(score) / length_penalty
+
+        # Step 4: Select the best beam
+        if normalized_score > best_score:
+            best_score = normalized_score
+            best_sequence = sequence
+
+    return {
+        "sequence": best_sequence,
+        "score": best_score
+    }
 
