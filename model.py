@@ -900,8 +900,24 @@ def set_confidence_on_gold_tokens(smoothed_distribution, gold_token_ids, confide
 
     return output
 
-# Step 60 - zero_pad_column_and_pad_token_rows (not yet solved)
-# TODO: implement
+# Step 60 - zero_pad_column_and_pad_token_rows
+import torch
+
+def zero_pad_column_and_pad_token_rows(smoothed_distribution, gold_token_ids, pad_id):
+    # TODO: zero the pad column and the rows where the gold token equals pad_id
+    # Step 1: Clone to avoid modifying the original tensor
+    output = smoothed_distribution.clone()
+
+    # Step 2: Zero out the padding token column
+    output[:, :, pad_id] = 0.0
+
+    # Step 3: Identify rows where gold token equals pad_id
+    pad_mask = (gold_token_ids == pad_id)
+
+    # Step 4: Zero out entire padding rows
+    output[pad_mask] = 0.0
+
+    return output
 
 # Step 61 - compute_label_smoothed_kl_loss (not yet solved)
 # TODO: implement
