@@ -845,8 +845,19 @@ def collect_model_parameters_into_list(encoder_layer_params, decoder_layer_param
 
     return parameters
 
-# Step 56 - shift_targets_right_with_start_token (not yet solved)
-# TODO: implement
+# Step 56 - shift_targets_right_with_start_token
+def shift_targets_right_with_start_token(target_ids, start_token_id):
+    # TODO: prepend start_token_id and drop the last column so output shape matches target_ids
+    # Create output tensor with same shape, dtype, and device
+    shifted = target_ids.clone()
+
+    # Shift target tokens one position to the right
+    shifted[:, 1:] = target_ids[:, :-1]
+
+    # Insert start token at the first position
+    shifted[:, 0] = start_token_id
+
+    return shifted
 
 # Step 57 - compute_noam_learning_rate (not yet solved)
 # TODO: implement
