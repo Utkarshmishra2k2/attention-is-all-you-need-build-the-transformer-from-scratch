@@ -1,96 +1,98 @@
-# Attention Is All You Need: Build the Transformer From Scratch
+# Transformer From Scratch
 
-Reimplement the original encoder-decoder Transformer end to end in PyTorch, from token vocabularies and sinusoidal positional encodings through multi-head attention, label smoothing, Noam scheduling, and beam search. By the end you will have a working seq2seq Transformer training loop and inference pipeline assembled from first principles.
+A complete implementation of the Transformer architecture from *"Attention Is All You Need"* (Vaswani et al., 2017), built in PyTorch using only low-level tensor operations. It uses no `nn.Module`, no `nn.MultiheadAttention`, no `nn.Transformer`, and no `torch.optim`. Every component, from tokenization to the Adam optimizer, is written by hand as a small, individually testable function.
 
-## How to run
+## Highlights
+
+- **80 modular functions** composed bottom-up into a full encoder-decoder model, covering the data pipeline, model, training loop, and decoding utilities.
+- **Training stack implemented manually:** Adam optimizer (with bias correction), Noam learning-rate warmup schedule, and label-smoothed loss. Backpropagation uses PyTorch autograd.
+- **End-to-end demo** that builds a vocabulary, runs a forward pass, trains on a toy parallel corpus, and decodes next tokens.
+
+## What's Implemented
+
+| Area | Components |
+|---|---|
+| **Data pipeline** | Vocabulary building, encode/decode, padding/truncation, batching |
+| **Embeddings** | Token embeddings scaled by √d_model, sinusoidal positional encoding, weight tying between embeddings and output projection |
+| **Attention** | Scaled dot-product attention, multi-head attention (split / merge heads), padding masks, causal masks, mask combination |
+| **Layers** | Position-wise feed-forward network, layer normalization, residual add & norm, dropout with keep-mask |
+| **Encoder / Decoder** | Encoder layer and stack; decoder layer (masked self-attention, cross-attention, FFN) and stack |
+| **Output** | Vocabulary projection, log-softmax |
+| **Initialization** | Xavier-style weight init, parameter collection with de-duplication for tied weights |
+| **Training** | Teacher forcing (right-shifted targets), label-smoothed loss, per-token averaging that ignores padding, token accuracy |
+| **Optimization** | Adam (first/second moment, bias correction, in-place updates), Noam LR schedule, gradient zeroing |
+| **Decoding** | Greedy argmax, GNMT length penalty, beam-search building blocks (candidate scoring, top-k selection, sequence extension, finished-beam tracking, best-beam selection) |
+
+## Architecture
+
+```
+src ids ─► embed × √d ─► + positional enc ─► [Encoder layer × N] ─┐
+                                                                  │ (cross-attention K, V)
+tgt ids ─► shift right ─► embed × √d ─► + PE ─► [Decoder layer × N] ─► linear ─► log-softmax
+                                                │
+                           masked self-attn → cross-attn → FFN
+                           (each wrapped in residual + LayerNorm)
+```
+
+## Project Structure
+
+```
+.
+├── model.py       # All 80 functions, written in dependency order
+├── scaffold.py    # End-to-end demo (vocab → forward → training → next-token pick)
+└── README.md
+```
+
+## Getting Started
+
+**Requirements:** Python 3.9+, PyTorch, NumPy
 
 ```bash
+pip install torch numpy
 python scaffold.py
 ```
 
-## Steps
+The demo prints the vocabulary size, tensor shapes, the training loss trajectory over several steps, and the greedy next-token predictions.
 
-- [x] **1.** build_token_to_id_vocab
-- [x] **2.** build_id_to_token_vocab
-- [x] **3.** encode_sentence_to_ids
-- [x] **4.** decode_ids_to_tokens
-- [x] **5.** pad_id_sequence
-- [x] **6.** stack_padded_sequences_to_batch
-- [x] **7.** scale_embeddings_by_sqrt_d_model
-- [x] **8.** compute_positional_div_term
-- [x] **9.** build_position_index_column
-- [x] **10.** fill_even_indices_with_sin
-- [x] **11.** fill_odd_indices_with_cos
-- [x] **12.** build_sinusoidal_positional_encoding
-- [x] **13.** add_positional_encoding_to_embeddings
-- [x] **14.** build_padding_mask
-- [x] **15.** build_causal_mask
-- [x] **16.** combine_padding_and_causal_masks
-- [x] **17.** compute_raw_attention_scores
-- [x] **18.** scale_attention_scores
-- [x] **19.** mask_attention_scores_with_neg_inf
-- [x] **20.** softmax_attention_weights
-- [x] **21.** apply_attention_weights_to_values
-- [x] **22.** scaled_dot_product_attention
-- [x] **23.** split_last_dim_into_heads
-- [x] **24.** transpose_heads_before_sequence
-- [x] **25.** merge_heads_back_to_model_dim
-- [x] **26.** apply_linear_projection
-- [x] **27.** project_to_query_key_value
-- [x] **28.** split_qkv_into_heads
-- [x] **29.** multi_head_scaled_dot_product_attention
-- [x] **30.** merge_heads_and_project_output
-- [x] **31.** assemble_multi_head_attention_forward
-- [x] **32.** apply_ffn_first_linear_and_relu
-- [x] **33.** apply_ffn_second_linear
-- [x] **34.** position_wise_feed_forward_network
-- [x] **35.** compute_layer_norm_mean_and_variance
-- [x] **36.** normalize_and_scale_with_gamma_beta
-- [x] **37.** apply_residual_add_and_norm
-- [x] **38.** apply_dropout_with_keep_mask
-- [x] **39.** encoder_layer_self_attention_sublayer
-- [x] **40.** encoder_layer_feed_forward_sublayer
-- [x] **41.** assemble_encoder_layer
-- [x] **42.** stack_encoder_layers
-- [x] **43.** decoder_layer_masked_self_attention_sublayer
-- [x] **44.** decoder_layer_cross_attention_sublayer
-- [x] **45.** decoder_layer_feed_forward_sublayer
-- [x] **46.** assemble_decoder_layer
-- [x] **47.** stack_decoder_layers
-- [x] **48.** apply_final_output_projection
-- [x] **49.** tie_output_projection_to_token_embeddings
-- [x] **50.** apply_log_softmax_over_vocab
-- [x] **51.** run_transformer_forward
-- [x] **52.** init_encoder_layer_parameters
-- [x] **53.** init_decoder_layer_parameters
-- [x] **54.** init_embedding_and_projection_parameters
-- [x] **55.** collect_model_parameters_into_list
-- [x] **56.** shift_targets_right_with_start_token
-- [x] **57.** compute_noam_learning_rate
-- [x] **58.** build_uniform_smoothing_distribution
-- [x] **59.** set_confidence_on_gold_tokens
-- [x] **60.** zero_pad_column_and_pad_token_rows
-- [x] **61.** compute_label_smoothed_kl_loss
-- [x] **62.** average_loss_over_non_pad_tokens
-- [x] **63.** compute_token_accuracy_ignoring_pad
-- [x] **64.** initialize_adam_optimizer_state
-- [x] **65.** update_adam_first_moment
-- [x] **66.** update_adam_second_moment
-- [x] **67.** apply_adam_bias_correction
-- [x] **68.** compute_adam_parameter_update
-- [x] **69.** apply_adam_step_to_all_parameters
-- [x] **70.** zero_all_parameter_gradients
-- [x] **71.** compute_batch_training_loss
-- [x] **72.** run_training_step_with_backprop
-- [x] **73.** run_training_loop_for_steps
-- [x] **74.** pick_next_token_by_argmax
-- [x] **75.** compute_length_penalty
-- [x] **76.** compute_candidate_scores
-- [x] **77.** select_top_k_candidates
-- [x] **78.** append_tokens_to_beam_sequences
-- [x] **79.** mark_finished_beams
-- [x] **80.** select_best_finished_beam
+## Example Usage
 
----
+```python
+from model import *
 
-Built on Deep-ML.
+# Build a vocabulary and encode text
+tok2id = build_token_to_id_vocab(["hello world", "good morning"])
+ids = encode_sentence_to_ids("hello world", tok2id)
+
+# Initialize a small model
+enc = [init_encoder_layer_parameters(d_model=16, num_heads=2, d_ff=32) for _ in range(2)]
+dec = [init_decoder_layer_parameters(d_model=16, num_heads=2, d_ff=32) for _ in range(2)]
+emb = init_embedding_and_projection_parameters(vocab_size=len(tok2id), d_model=16)
+
+# Forward pass returns log-probabilities of shape (batch, tgt_len, vocab)
+log_probs = run_transformer_forward(src_batch, tgt_batch, model_params, num_heads=2, pad_id=0)
+```
+
+## Key Design Decisions
+
+- **Functional style:** model weights are plain tensors in dictionaries rather than module attributes, which makes every operation explicit and easy to unit-test.
+- **Masking:** padding and causal masks are boolean tensors combined with a bitwise AND, then applied with `-inf` before softmax.
+- **Weight tying:** the target embedding and output projection share one tensor, and parameter collection de-duplicates it so the optimizer updates it once.
+- **Label smoothing:** the smoothed target distribution zeros out the pad column and pad rows, and the loss is averaged over non-pad tokens only.
+
+## What I Learned
+
+- How attention, residual connections, and normalization fit together in the encoder-decoder architecture
+- Tensor shape reasoning across batch, head, and sequence dimensions
+- How masking controls information flow in training (causal) and batching (padding)
+- What optimizers and learning-rate schedules actually do, by implementing Adam and Noam warmup directly
+
+## Possible Extensions
+
+- Wire dropout into every sublayer, as in the paper
+- Add a full beam-search decoding loop that uses the existing building blocks
+- Train on a real translation dataset (e.g., Multi30k) with subword tokenization
+- Add unit tests comparing each function against PyTorch reference implementations
+
+## Reference
+
+Vaswani, A., et al. *Attention Is All You Need.* NeurIPS 2017. https://arxiv.org/abs/1706.03762
