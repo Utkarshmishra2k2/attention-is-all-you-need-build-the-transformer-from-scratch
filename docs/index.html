@@ -1,319 +1,274 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Attention Is All You Need: Build the Transformer From Scratch — Built on Deep-ML</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #09090b;
-      --surface: #18181b;
-      --surface-alt: #27272a;
-      --border: #27272a;
-      --text: #fafafa;
-      --text-muted: #a1a1a6;
-      --accent: #fafafa;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Transformer, from scratch</title>
+<meta name="claude:search" content="Project page for a from-scratch implementation of the Transformer from “Attention Is All You Need” in PyTorch. Shows an interactive causal attention map, the encoder-decoder architecture, and the 11-part build order covering attention, training, Adam, and beam search. Similar to a portfolio or ML project write-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --border: #d9dee5; --text: #0f1b2d;
+  --muted: #5a6779; --accent: #2f4bff; --accent-soft: #e6eaff;
+  --sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1220; --surface: #141c2e; --border: #263149; --text: #e8edf6;
+    --muted: #93a0b5; --accent: #7d92ff; --accent-soft: #1d2848; color-scheme: dark;
   }
-  :root {
-    --bg: #ffffff;
-    --surface: #fafafa;
-    --surface-alt: #f4f4f5;
-    --border: #e4e4e7;
-    --text: #18181b;
-    --text-muted: #71717a;
-    --accent: #18181b;
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    scroll-behavior: smooth;
-  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1220; --surface: #141c2e; --border: #263149; --text: #e8edf6;
+  --muted: #93a0b5; --accent: #7d92ff; --accent-soft: #1d2848; color-scheme: dark;
+}
+html { scroll-behavior: smooth; scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px)); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 10; }
 
-  .theme-toggle {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    z-index: 100;
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-  .theme-toggle:hover {
-    border-color: var(--text);
-  }
-  .theme-toggle svg {
-    width: 20px;
-    height: 20px;
-    stroke: var(--text);
-    fill: none;
-    stroke-width: 2;
-  }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--bg); border-bottom: 1px solid var(--border); }
+.bar { max-width: 1040px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px; }
+.brand { font-weight: 600; text-decoration: none; margin-right: auto; }
+.bar nav { display: flex; gap: 20px; font-size: 14px; }
+.bar nav a { color: var(--muted); text-decoration: none; }
+.bar nav a:hover { color: var(--text); }
+.bar button { font: inherit; font-size: 13px; background: none; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+.bar button:hover { border-color: var(--text); }
 
-  .hero {
-    position: relative;
-    min-height: 600px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-alt) 100%);
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.05"/></svg>');
-    opacity: 0.3;
-    animation: drift 20s ease-in-out infinite;
-  }
-  @keyframes drift {
-    0%, 100% { transform: translate(0, 0); }
-    50% { transform: translate(10px, -10px); }
-  }
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    animation: fadeInUp 0.8s ease-out;
-  }
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .hero h1 {
-    font-family: var(--mono);
-    font-size: 48px;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 72px 0 80px; }
+.hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 700; margin: 0 0 20px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 46ch; margin: 0 0 32px; }
+.facts { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; padding: 0; }
+.facts div { min-width: 0; }
+.facts dt { font-family: var(--mono); font-size: 26px; font-weight: 500; line-height: 1.1; }
+.facts dd { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 
-  .wrap { max-width: 900px; margin: 0 auto; padding: 96px 24px; }
+.map { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.map h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.map p { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+.grid { display: grid; grid-template-columns: 52px repeat(6, 1fr); gap: 4px; font-family: var(--mono); font-size: 11px; }
+.grid .lab { color: var(--muted); display: flex; align-items: center; justify-content: center; min-height: 20px; }
+.grid .rowlab { justify-content: flex-end; padding-right: 8px; }
+.row { display: contents; }
+.cell { aspect-ratio: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: transparent; transition: color .15s; }
+.cell.on { background: color-mix(in srgb, var(--accent) var(--w), var(--accent-soft)); }
+.cell.off { border: 1px dashed var(--border); }
+.row.hot .cell.on { color: var(--text); }
+.row.hot .rowlab { color: var(--text); font-weight: 500; }
+.row:focus-visible { outline: none; }
+.readout { margin-top: 14px; font-size: 13px; min-height: 40px; color: var(--muted); }
+.readout b { color: var(--text); font-weight: 600; }
 
-  .section {
-    scroll-margin-top: 100px;
-    animation: fadeIn 0.6s ease-out;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  .section-title {
-    font-family: var(--mono);
-    font-size: 14px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin: 0 0 32px;
-    font-weight: 600;
-  }
-  .input-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 32px;
-    margin-bottom: 64px;
-  }
-  .output-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 32px;
-    margin-bottom: 96px;
-    min-height: 100px;
-  }
+section.block { padding: 72px 0; border-top: 1px solid var(--border); }
+section.block > h2 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 12px; }
+.intro { color: var(--muted); max-width: 60ch; margin: 0 0 36px; }
 
-  .how-section { margin-bottom: 96px; }
-  .part-reveal {
-    margin-bottom: 48px;
-    animation: slideInLeft 0.6s ease-out;
-  }
-  @keyframes slideInLeft {
-    from { opacity: 0; transform: translateX(-20px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  .part-title {
-    font-family: var(--mono);
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0 0 16px;
-    color: var(--text);
-  }
-  .part-description {
-    color: var(--text-muted);
-    margin-bottom: 24px;
-    line-height: 1.7;
-  }
-  .diagram-container {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 250px;
-  }
-  .diagram-container svg {
-    max-width: 100%;
-    height: auto;
-    color: var(--text);
-  }
+.arch { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.arch svg { display: block; min-width: 600px; width: 100%; height: auto; color: var(--text); }
+.arch .b { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.arch .hl { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.3; }
+.arch text { font-family: var(--mono); font-size: 12px; fill: currentColor; text-anchor: middle; }
+.arch .t { font-family: var(--sans); font-size: 13px; font-weight: 600; }
+.arch .m { fill: var(--muted); font-size: 11px; }
+.arch .l { fill: none; stroke: currentColor; stroke-width: 1.3; }
 
-  .footer {
-    text-align: center;
-    padding-top: 48px;
-    border-top: 1px solid var(--border);
-    color: var(--text-muted);
-    font-size: 13px;
-  }
-  .footer a {
-    color: var(--text);
-    text-decoration: none;
-  }
+ol.parts { list-style: none; margin: 0; padding: 0; counter-reset: p; }
+ol.parts li { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px 20px; padding: 22px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+ol.parts li:first-child { border-top: 1px solid var(--border); }
+ol.parts .n { font-family: var(--mono); font-size: 15px; color: var(--accent); }
+ol.parts h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+ol.parts p { margin: 0; color: var(--muted); max-width: 62ch; }
+ol.parts .s { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+.two h3 { font-size: 16px; margin: 0 0 10px; }
+.two ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.two li { margin-bottom: 8px; }
+.two code, .intro code { font-family: var(--mono); font-size: 13px; background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; color: var(--text); }
+
+footer { border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+
+@media (max-width: 820px) {
+  .hero { grid-template-columns: 1fr; gap: 40px; padding: 48px 0 56px; }
+  .two { grid-template-columns: 1fr; gap: 32px; }
+  .bar nav { display: none; }
+  ol.parts li { grid-template-columns: 40px 1fr; }
+  ol.parts .s { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cell { transition: none; } }
 </style>
 </head>
 <body>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">
-    <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-  </button>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="#top">Transformer from scratch</a>
+    <nav>
+      <a href="#architecture">Architecture</a>
+      <a href="#build">Build order</a>
+      <a href="#details">Details</a>
+    </nav>
+    <button id="theme" type="button" aria-label="Switch between light and dark theme">Theme</button>
+  </div>
+</header>
 
-  <section class="hero" id="hero">
-    <div class="hero-content">
-      <h1>Attention Is All You Need: Build the Transformer From Scratch</h1>
+<main class="wrap" id="top">
+  <section class="hero">
+    <div>
+      <h1>The Transformer, built from scratch</h1>
+      <p class="lede">A complete PyTorch implementation of “Attention Is All You Need,” written as 80 small functions. No <code>nn.Module</code>, no <code>nn.Transformer</code>, no built-in optimizer.</p>
+      <dl class="facts">
+        <div><dt>80</dt><dd>functions</dd></div>
+        <div><dt>11</dt><dd>build stages</dd></div>
+        <div><dt>0</dt><dd>prebuilt layers</dd></div>
+      </dl>
+    </div>
+    <div class="map">
+      <h2>Causal self-attention</h2>
+      <p>Hover or focus a row. Each word can only look at itself and the words before it.</p>
+      <div class="grid" id="grid" role="table" aria-label="Attention weights between six words"></div>
+      <div class="readout" id="readout" aria-live="polite">Pick a row to see where that word looks.</div>
     </div>
   </section>
 
-  <div class="wrap">
-    
+  <section class="block" id="architecture">
+    <h2>Architecture</h2>
+    <p class="intro">An encoder reads the source sentence. A decoder writes the target one token at a time and consults the encoder through cross-attention.</p>
+    <div class="arch">
+      <svg viewBox="0 0 640 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Encoder and decoder stacks. The encoder output feeds the decoder’s cross-attention layer.">
+        <text class="t" x="130" y="22">Encoder (×N)</text>
+        <text class="t" x="470" y="22">Decoder (×N)</text>
 
-    <section class="section how-section" id="how-section">
-      <h2 class="section-title">How it was built</h2>
-      
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 1: Tokenization and Batching</h3>
-              <p class="part-description">Build the vocabulary, encode and decode token ids, and pack padded sequences into batched tensors.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 2: Embeddings and Positional Encoding</h3>
-              <p class="part-description">Scale embeddings and construct the sinusoidal positional encoding matrix added to input embeddings.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 3: Masks and Scaled Dot-Product Attention</h3>
-              <p class="part-description">Build padding and causal masks and assemble scaled dot-product attention step by step.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 4: Multi-Head Attention</h3>
-              <p class="part-description">Split, permute, and merge heads, project Q/K/V, and assemble the full multi-head attention module.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 5: Feed-Forward, LayerNorm, and Dropout</h3>
-              <p class="part-description">Implement the position-wise feed-forward network, layer normalization, residual add-and-norm, and dropout primitives.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 6: Encoder, Decoder, and Full Model</h3>
-              <p class="part-description">Stack encoder and decoder layers, tie output projections to embeddings, and run the complete forward pass.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 7: Parameter Initialization</h3>
-              <p class="part-description">Allocate the raw weight tensors (with requires_grad) for encoder/decoder layers and embeddings, and gather them for the optimizer.</p>
-              <div class="diagram-container"><svg viewBox="0 0 400 120" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto;">
-      <style>
-        .box { fill: none; stroke: currentColor; stroke-width: 1.5; }
-        .text { font-family: monospace; font-size: 11px; fill: currentColor; text-anchor: middle; }
-      </style>
-      <rect x="30" y="30" width="70" height="35" class="box" rx="3"/>
-      <text x="65" y="50" class="text">Embed</text>
-      <rect x="120" y="30" width="70" height="35" class="box" rx="3"/>
-      <text x="155" y="50" class="text">Attn</text>
-      <rect x="210" y="30" width="70" height="35" class="box" rx="3"/>
-      <text x="245" y="50" class="text">MLP</text>
-      <rect x="300" y="30" width="70" height="35" class="box" rx="3"/>
-      <text x="335" y="50" class="text">Norm</text>
-      <text x="200" y="100" class="text" style="font-size: 10px">Initialize all parameters</text>
-    </svg></div>
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 8: Training Objective and Schedule</h3>
-              <p class="part-description">Implement teacher forcing, Noam warmup, label-smoothed KL loss, and token-level accuracy.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 9: Adam Optimizer From Scratch</h3>
-              <p class="part-description">Build the Adam optimizer step by step: moment buffers, exponential-moving-average updates, bias correction, the parameter update rule, and gradient zeroing.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 10: Training Step and Loop</h3>
-              <p class="part-description">Tie everything together: run a forward pass, compute the label-smoothed loss, backpropagate, and step Adam across many iterations.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 11: Decoding and Beam Search</h3>
-              <p class="part-description">Generate sequences with greedy argmax and a length-penalized beam search over candidate hypotheses.</p>
-              
-            </div>
-          
-    </section>
+        <rect class="b" x="40" y="280" width="180" height="32" rx="6"/><text x="130" y="301">Embedding + position</text>
+        <rect class="hl" x="40" y="214" width="180" height="40" rx="6"/><text x="130" y="238">Self-attention</text>
+        <rect class="b" x="40" y="152" width="180" height="40" rx="6"/><text x="130" y="176">Feed-forward</text>
+        <text class="m" x="130" y="124">each wrapped in add &amp; norm</text>
+        <line class="l" x1="130" y1="280" x2="130" y2="256"/>
+        <line class="l" x1="130" y1="214" x2="130" y2="194"/>
+        <line class="l" x1="130" y1="152" x2="130" y2="132"/>
 
-    <footer class="footer">
-      <p>Built by <strong>@Utkarshmishra2k2</strong> on <a href="https://deep-ml.com" target="_blank">Deep-ML</a></p>
-    </footer>
-  </div>
+        <rect class="b" x="380" y="280" width="180" height="32" rx="6"/><text x="470" y="301">Embedding + position</text>
+        <rect class="hl" x="380" y="226" width="180" height="40" rx="6"/><text x="470" y="250">Masked self-attention</text>
+        <rect class="hl" x="380" y="170" width="180" height="40" rx="6"/><text x="470" y="194">Cross-attention</text>
+        <rect class="b" x="380" y="114" width="180" height="40" rx="6"/><text x="470" y="138">Feed-forward</text>
+        <rect class="b" x="380" y="58" width="180" height="40" rx="6"/><text x="470" y="82">Linear + log-softmax</text>
+        <line class="l" x1="470" y1="280" x2="470" y2="268"/>
+        <line class="l" x1="470" y1="226" x2="470" y2="212"/>
+        <line class="l" x1="470" y1="170" x2="470" y2="156"/>
+        <line class="l" x1="470" y1="114" x2="470" y2="100"/>
 
-  <script>
-    function toggleTheme() {
-      const html = document.documentElement;
-      const isDark = html.style.colorScheme === 'dark';
-      html.style.colorScheme = isDark ? 'light' : 'dark';
-      localStorage.setItem('theme', isDark ? 'light' : 'dark');
-    }
-    function initTheme() {
-      const saved = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = saved === 'dark' || (saved === null && prefersDark);
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-    }
-    initTheme();
-    window.scrollToOutput = function() {
-      const output = document.getElementById('output-section');
-      output?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-  </script>
+        <path class="l" d="M130 152 V110 H300 V190 H378"/>
+        <path class="l" d="M372 185 L380 190 L372 195"/>
+        <text class="m" x="300" y="104">keys and values</text>
+        <text class="m" x="470" y="46">next-token probabilities</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="block" id="build">
+    <h2>Build order</h2>
+    <p class="intro">Each stage is a handful of small functions that get composed into the next one, so every piece can be tested on its own.</p>
+    <ol class="parts" id="parts"></ol>
+  </section>
+
+  <section class="block" id="details">
+    <h2>Details</h2>
+    <div class="two">
+      <div>
+        <h3>Written by hand</h3>
+        <ul>
+          <li>Multi-head attention with padding and causal masks</li>
+          <li>Sinusoidal positional encoding and layer norm</li>
+          <li>Adam with bias correction and the Noam warmup schedule</li>
+          <li>Label-smoothed loss that ignores padding</li>
+          <li>Greedy decoding and beam-search building blocks with a length penalty</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Design choices</h3>
+        <ul>
+          <li>Weights are plain tensors in dictionaries, so every operation is explicit.</li>
+          <li>The output projection is tied to the target embedding and updated once.</li>
+          <li>Backpropagation uses PyTorch autograd. Everything else is custom.</li>
+          <li>An end-to-end demo builds a vocabulary, trains on a toy corpus, and picks next tokens.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Built by @Utkarshmishra2k2.</footer>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  try { var s = localStorage.getItem('theme'); if (s === 'light' || s === 'dark') root.setAttribute('data-theme', s); } catch (e) {}
+  document.getElementById('theme').addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark' ||
+      (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var next = dark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+
+  var words = ['The', 'cat', 'sat', 'on', 'the', 'mat'];
+  var W = words.map(function (_, i) {
+    var r = [], sum = 0, j;
+    for (j = 0; j <= i; j++) { var v = Math.exp(-(i - j) * 0.55 + Math.sin(i * 3 + j * 5) * 0.6); r.push(v); sum += v; }
+    return r.map(function (v) { return v / sum; });
+  });
+  var grid = document.getElementById('grid'), out = document.getElementById('readout'), html = '<div class="lab"></div>';
+  words.forEach(function (w) { html += '<div class="lab">' + w + '</div>'; });
+  words.forEach(function (w, i) {
+    html += '<div class="row" tabindex="0" data-i="' + i + '"><div class="lab rowlab">' + w + '</div>';
+    words.forEach(function (_, j) {
+      if (j <= i) { var p = Math.round(W[i][j] * 100); html += '<div class="cell on" style="--w:' + Math.min(100, 12 + p * 1.6) + '%">' + p + '</div>'; }
+      else html += '<div class="cell off"></div>';
+    });
+    html += '</div>';
+  });
+  grid.innerHTML = html;
+  var rows = grid.querySelectorAll('.row');
+  function show(i) {
+    rows.forEach(function (r, k) { r.classList.toggle('hot', k === i); });
+    var parts = [];
+    for (var j = 0; j <= i; j++) parts.push('<b>' + words[j] + '</b> ' + Math.round(W[i][j] * 100) + '%');
+    out.innerHTML = '“' + words[i] + '” looks at ' + parts.join(', ') + '.';
+  }
+  rows.forEach(function (r) {
+    var i = +r.getAttribute('data-i');
+    r.addEventListener('mouseenter', function () { show(i); });
+    r.addEventListener('focus', function () { show(i); });
+    r.addEventListener('click', function () { show(i); });
+  });
+
+  var parts = [
+    ['Tokenization and batching', 'Build the vocabulary, encode and decode token ids, and pack padded sequences into batched tensors.', '6 functions'],
+    ['Embeddings and positional encoding', 'Scale embeddings and construct the sinusoidal position matrix that is added to them.', '7 functions'],
+    ['Masks and scaled dot-product attention', 'Build padding and causal masks, then assemble attention one step at a time.', '9 functions'],
+    ['Multi-head attention', 'Split, permute, and merge heads, project queries, keys, and values, and put the full module together.', '9 functions'],
+    ['Feed-forward, layer norm, and dropout', 'Implement the position-wise network, layer normalization, residual add and norm, and dropout.', '7 functions'],
+    ['Encoder, decoder, and full model', 'Stack the layers, tie the output projection to the embeddings, and run the complete forward pass.', '13 functions'],
+    ['Parameter initialization', 'Allocate weight tensors with gradients for every layer and gather them for the optimizer.', '4 functions'],
+    ['Training objective and schedule', 'Teacher forcing, Noam warmup, label-smoothed loss, and token accuracy.', '8 functions'],
+    ['Adam optimizer', 'Moment buffers, moving-average updates, bias correction, the update rule, and gradient zeroing.', '7 functions'],
+    ['Training step and loop', 'Forward pass, loss, backpropagation, and an Adam step, repeated over many batches.', '3 functions'],
+    ['Decoding and beam search', 'Greedy argmax plus the pieces of a length-penalized beam search.', '7 functions']
+  ];
+  document.getElementById('parts').innerHTML = parts.map(function (p, i) {
+    return '<li><span class="n">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span><div><h3>' + p[0] + '</h3><p>' + p[1] + '</p></div><span class="s">' + p[2] + '</span></li>';
+  }).join('');
+})();
+</script>
 </body>
 </html>
