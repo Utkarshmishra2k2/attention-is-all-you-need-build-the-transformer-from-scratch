@@ -92,7 +92,3 @@ log_probs = run_transformer_forward(src_batch, tgt_batch, model_params, num_head
 - Add a full beam-search decoding loop that uses the existing building blocks
 - Train on a real translation dataset (e.g., Multi30k) with subword tokenization
 - Add unit tests comparing each function against PyTorch reference implementations
-
-## Reference
-
-Vaswani, A., et al. *Attention Is All You Need.* NeurIPS 2017. https://arxiv.org/abs/1706.03762
